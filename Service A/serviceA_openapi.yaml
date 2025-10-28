@@ -1,0 +1,136 @@
+openapi: 3.0.3
+info:
+  title: Service A - Weather Data Provider API
+  version: "1.0.0"
+  description: >
+    Service A provides raw weather data.  
+    It supports ingesting CSV data into PostgreSQL and querying weather records.
+
+servers:
+  - url: http://localhost:8081
+    description: Local development server
+
+paths:
+  /ingest/csv:
+    post:
+      summary: Ingest CSV data
+      description: Upload a CSV file containing weather records to populate the database.
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: CSV data ingested successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  records_ingested:
+                    type: integer
+                    example: 120
+        '400':
+          description: Invalid CSV format
+        '500':
+          description: Server or database error
+
+  /cities:
+    get:
+      summary: List available cities
+      description: Returns all distinct cities available in the database.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  example: Madrid
+        '500':
+          description: Database error
+
+  /records:
+    get:
+      summary: Query weather records
+      description: Returns raw weather records for a city between two dates, paginated.
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+          example: Madrid
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: 2025-10-01
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: 2025-10-31
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  city:
+                    type: string
+                  records:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        temp_minC:
+                          type: number
+                        temp_maxC:
+                          type: number
+                        precipMM:
+                          type: number
+                        cloudiness:
+                          type: number
+                  pagination:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+        '400':
+          description: Missing or invalid parameters
+        '500':
+          description: Database query error

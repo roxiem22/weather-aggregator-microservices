@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 12345
+      POSTGRES_DB: meteologica
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  service_a:
+    build: ./Service A
+    container_name: service_a
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - POSTGRES_HOST=db
+
+  service_b:
+    build: ./Service B
+    container_name: service_b
+    ports:
+      - "8090:8090"
+    depends_on:
+      - service_a
+    environment:
+      - SERVICE_A_HOST=service_a:8081  
